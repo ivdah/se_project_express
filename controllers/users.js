@@ -1,11 +1,11 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/user");
+const BadRequestError = require("../errors/bad-request-err");
 const { HTTP_STATUS } = require("../utils/errors");
 const { JWT_SECRET } = require("../utils/config");
-const sendError = require("../utils/sendError");
 
-const createUser = (req, res) => {
+const createUser = (req, res, next) => {
   const { email, password, name, avatar } = req.body;
 
   if (
@@ -14,9 +14,7 @@ const createUser = (req, res) => {
     typeof password !== "string" ||
     password.length === 0
   ) {
-    return res
-      .status(HTTP_STATUS.BAD_REQUEST)
-      .send({ message: "Invalid data" });
+    return next(new BadRequestError("Invalid data"));
   }
 
   return bcrypt
@@ -29,35 +27,33 @@ const createUser = (req, res) => {
       delete userData.password;
       return res.status(HTTP_STATUS.CREATED).send(userData);
     })
-    .catch((err) => sendError(res, err));
+    .catch(next);
 };
 
-const login = (req, res) => {
+const login = (req, res, next) => {
   const { email, password } = req.body;
   if (!email || !password) {
-    return res
-      .status(HTTP_STATUS.BAD_REQUEST)
-      .send({ message: "Email and password are required" });
+    return next(new BadRequestError("Email and password are required"));
   }
   return User.findUserByCredentials(email, password)
     .then((user) => {
-      let token = jwt.sign({ _id: user._id }, JWT_SECRET, {
+      const token = jwt.sign({ _id: user._id }, JWT_SECRET, {
         expiresIn: "7d",
       });
       return res.status(HTTP_STATUS.OK).send({ token });
     })
-    .catch((err) => sendError(res, err));
+    .catch(next);
 };
 
-const getCurrentUser = (req, res) => {
+const getCurrentUser = (req, res, next) => {
   User.findById(req.user._id)
     .select("-password")
     .orFail()
     .then((user) => res.status(HTTP_STATUS.OK).send(user))
-    .catch((err) => sendError(res, err));
+    .catch(next);
 };
 
-const updateCurrentUser = (req, res) => {
+const updateCurrentUser = (req, res, next) => {
   const updates = {};
   ["name", "avatar"].forEach((field) => {
     if (req.body[field] !== undefined) {
@@ -72,7 +68,7 @@ const updateCurrentUser = (req, res) => {
     .select("-password")
     .orFail()
     .then((user) => res.status(HTTP_STATUS.OK).send(user))
-    .catch((err) => sendError(res, err));
+  .catch(next);
 };
 
 module.exports = {

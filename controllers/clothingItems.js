@@ -1,38 +1,38 @@
 const ClothingItem = require("../models/clothingItem");
+const ForbiddenError = require("../errors/forbidden-err");
 const { HTTP_STATUS } = require("../utils/errors");
-const sendError = require("../utils/sendError");
 
-const getItems = (req, res) => {
+const getItems = (req, res, next) => {
   ClothingItem.find({})
     .then((items) => res.status(HTTP_STATUS.OK).send(items))
-    .catch((err) => sendError(res, err));
+    .catch(next);
 };
 
-const createItem = (req, res) => {
+const createItem = (req, res, next) => {
   const { name, weather, imageUrl } = req.body;
 
   ClothingItem.create({ name, weather, imageUrl, owner: req.user._id })
     .then((item) => res.status(HTTP_STATUS.CREATED).send(item))
-    .catch((err) => sendError(res, err));
+    .catch(next);
 };
 
-const deleteItem = (req, res) => {
+const deleteItem = (req, res, next) => {
   ClothingItem.findById(req.params.itemId)
     .orFail()
     .then((item) => {
       if (item.owner.toString() !== req.user._id) {
-        const error = new Error("User is not allowed to delete this item");
-        error.name = "ForbiddenError";
-        throw error;
+        throw new ForbiddenError(
+          "You do not have permission to perform this action"
+        );
       }
 
       return ClothingItem.findByIdAndDelete(req.params.itemId);
     })
     .then((item) => res.status(HTTP_STATUS.OK).send(item))
-    .catch((err) => sendError(res, err));
+    .catch(next);
 };
 
-const likeItem = (req, res) => {
+const likeItem = (req, res, next) => {
   ClothingItem.findByIdAndUpdate(
     req.params.itemId,
     { $addToSet: { likes: req.user._id } },
@@ -40,10 +40,10 @@ const likeItem = (req, res) => {
   )
     .orFail()
     .then((item) => res.status(HTTP_STATUS.OK).send(item))
-    .catch((err) => sendError(res, err));
+    .catch(next);
 };
 
-const dislikeItem = (req, res) => {
+const dislikeItem = (req, res, next) => {
   ClothingItem.findByIdAndUpdate(
     req.params.itemId,
     { $pull: { likes: req.user._id } },
@@ -51,7 +51,7 @@ const dislikeItem = (req, res) => {
   )
     .orFail()
     .then((item) => res.status(HTTP_STATUS.OK).send(item))
-    .catch((err) => sendError(res, err));
+    .catch(next);
 };
 
 module.exports = {
