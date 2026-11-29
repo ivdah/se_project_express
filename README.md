@@ -6,18 +6,27 @@ The back-end project is focused on creating a server for the WTWR application. Y
 
 This backend source code is publicly available at **[https://github.com/ivdah/se_project_express](https://github.com/ivdah/se_project_express)**.
 
+## Project Links
+
+- **Deployed application:** [https://wtwr-demost.jumpingcrab.com](https://wtwr-demost.jumpingcrab.com)
+- **Frontend GitHub repository:** [https://github.com/ivdah/se_project_react](https://github.com/ivdah/se_project_react)
+- **Sprint 15 project pitch video:** Add the shareable video URL here.
+
 ## Project Description
 
-WTWR (What to Wear?) is a backend REST API for a weather-based clothing application. The server currently provides user management functionality and stores user data in MongoDB. A frontend can use the API to retrieve all users, retrieve one user by ID, and create new users with a name and avatar URL.
+WTWR (What to Wear?) is a backend REST API for a weather-based clothing application. The server provides user authentication and profile management, and lets users browse, create, delete, like, and dislike clothing items. Data is stored in MongoDB.
 
 ### Functionality
 
-- `GET /users` returns all users.
-- `GET /users/:userId` returns one user by MongoDB ID.
-- `POST /users` creates a user after validating the request data.
-- Invalid user data returns status `400` with a JSON `message`.
-- Invalid user IDs return status `400`, and valid IDs that do not match a user return status `404`.
-- Unexpected database errors return status `500` with a JSON `message`.
+- `POST /signup` creates a user account.
+- `POST /signin` authenticates a user and returns a JWT.
+- `GET /users/me` returns the authenticated user's profile.
+- `PATCH /users/me` updates the authenticated user's profile.
+- `GET /items` returns clothing items.
+- `POST /items` creates a clothing item for the authenticated user.
+- `DELETE /items/:itemId` deletes an item owned by the authenticated user.
+- `PUT /items/:itemId/likes` and `DELETE /items/:itemId/likes` add or remove the authenticated user's like.
+- Request bodies and item IDs are validated; errors are returned through centralized error handling.
 
 ## Technologies and Techniques
 
