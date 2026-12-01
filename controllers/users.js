@@ -2,6 +2,9 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const User = require("../models/user");
 const BadRequestError = require("../errors/bad-request-err");
+const ConflictError = require("../errors/conflict-err");
+const NotFoundError = require("../errors/not-found-err");
+const UnauthorizedError = require("../errors/unauthorized-err");
 const { HTTP_STATUS } = require("../utils/errors");
 const { JWT_SECRET } = require("../utils/config");
 
@@ -27,7 +30,13 @@ const createUser = (req, res, next) => {
       delete userData.password;
       return res.status(HTTP_STATUS.CREATED).send(userData);
     })
-    .catch(next);
+    .catch((err) => {
+      if (err.code === 11000)
+        return next(new ConflictError("Email already exists"));
+      if (err.name === "ValidationError")
+        return next(new BadRequestError("Invalid data"));
+      return next(err);
+    });
 };
 
 const login = (req, res, next) => {
@@ -42,7 +51,12 @@ const login = (req, res, next) => {
       });
       return res.status(HTTP_STATUS.OK).send({ token });
     })
-    .catch(next);
+    .catch((err) => {
+      if (err.name === "UnauthorizedError") {
+        return next(new UnauthorizedError("Invalid email or password"));
+      }
+      return next(err);
+    });
 };
 
 const getCurrentUser = (req, res, next) => {
@@ -50,7 +64,12 @@ const getCurrentUser = (req, res, next) => {
     .select("-password")
     .orFail()
     .then((user) => res.status(HTTP_STATUS.OK).send(user))
-    .catch(next);
+    .catch((err) => {
+      if (err.name === "DocumentNotFoundError") {
+        return next(new NotFoundError("User not found"));
+      }
+      return next(err);
+    });
 };
 
 const updateCurrentUser = (req, res, next) => {
@@ -68,7 +87,15 @@ const updateCurrentUser = (req, res, next) => {
     .select("-password")
     .orFail()
     .then((user) => res.status(HTTP_STATUS.OK).send(user))
-  .catch(next);
+    .catch((err) => {
+      if (err.name === "ValidationError") {
+        return next(new BadRequestError("Invalid data"));
+      }
+      if (err.name === "DocumentNotFoundError") {
+        return next(new NotFoundError("User not found"));
+      }
+      return next(err);
+    });
 };
 
 module.exports = {

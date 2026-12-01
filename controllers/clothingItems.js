@@ -1,5 +1,7 @@
 const ClothingItem = require("../models/clothingItem");
+const BadRequestError = require("../errors/bad-request-err");
 const ForbiddenError = require("../errors/forbidden-err");
+const NotFoundError = require("../errors/not-found-err");
 const { HTTP_STATUS } = require("../utils/errors");
 
 const getItems = (req, res, next) => {
@@ -13,7 +15,12 @@ const createItem = (req, res, next) => {
 
   ClothingItem.create({ name, weather, imageUrl, owner: req.user._id })
     .then((item) => res.status(HTTP_STATUS.CREATED).send(item))
-    .catch(next);
+    .catch((err) => {
+      if (err.name === "ValidationError") {
+        return next(new BadRequestError("Invalid data"));
+      }
+      return next(err);
+    });
 };
 
 const deleteItem = (req, res, next) => {
@@ -29,7 +36,15 @@ const deleteItem = (req, res, next) => {
       return ClothingItem.findByIdAndDelete(req.params.itemId);
     })
     .then((item) => res.status(HTTP_STATUS.OK).send(item))
-    .catch(next);
+    .catch((err) => {
+      if (err.name === "ValidationError") {
+        return next(new BadRequestError("Invalid data"));
+      }
+      if (err.name === "DocumentNotFoundError") {
+        return next(new NotFoundError("Item not found"));
+      }
+      return next(err);
+    });
 };
 
 const likeItem = (req, res, next) => {
@@ -40,7 +55,15 @@ const likeItem = (req, res, next) => {
   )
     .orFail()
     .then((item) => res.status(HTTP_STATUS.OK).send(item))
-    .catch(next);
+    .catch((err) => {
+      if (err.name === "ValidationError") {
+        return next(new BadRequestError("Invalid data"));
+      }
+      if (err.name === "DocumentNotFoundError") {
+        return next(new NotFoundError("Item not found"));
+      }
+      return next(err);
+    });
 };
 
 const dislikeItem = (req, res, next) => {
@@ -51,7 +74,15 @@ const dislikeItem = (req, res, next) => {
   )
     .orFail()
     .then((item) => res.status(HTTP_STATUS.OK).send(item))
-    .catch(next);
+    .catch((err) => {
+      if (err.name === "ValidationError") {
+        return next(new BadRequestError("Invalid data"));
+      }
+      if (err.name === "DocumentNotFoundError") {
+        return next(new NotFoundError("Item not found"));
+      }
+      return next(err);
+    });
 };
 
 module.exports = {
